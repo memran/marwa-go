@@ -25,7 +25,7 @@ sudo sh install.sh --unattended --domain app.example.com[[if .SaaS]] --admin-ema
 
 It installs Docker if it is missing, makes the credentials in `.env`, prepares the directory for backups, opens the ports in `ufw` or `firewalld`, builds and starts everything. For a host name, its DNS entry has to lead to the server first, and ports 80 and 443 have to be reachable.
 
-**While the framework is not published**, the server cannot download it. Run `go mod vendor -o deploy/vendor` on your computer before copying the project, and again after each change of the framework.
+**Only if `go.mod` has a `replace` line** with a directory of your computer: the server cannot see that directory. Run `go mod vendor -o deploy/vendor` before copying the project, and again after each change there.
 
 **Update:** copy the new version over the old one and run `sudo sh install.sh --unattended` again. Migrations only go forward; to go back, restore a backup.
 

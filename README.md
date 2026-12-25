@@ -11,7 +11,7 @@ It needs Go 1.27, Node 22.17 or later to build the web interface, and PostgreSQL
 ## Start
 
 ```sh
-go install ./cmd/marwa            # in this directory
+go install github.com/memran/marwa-go/cmd/marwa@main
 marwa new shop -saas              # or without -saas
 cd shop
 npm --prefix web ci && npm --prefix web run build   # the web interface, with -saas
@@ -20,7 +20,7 @@ go run .                          # http://localhost:8080
 marwa make:module projects        # table, API, permissions, page and test
 ```
 
-While the framework is not published, new projects refer to this directory with a `replace` line in `go.mod`.
+To work on the framework itself, clone it and run `go install ./cmd/marwa` there. Projects made with that command use your copy, through a `replace` line in `go.mod`, so they see each change at once.
 
 ## A module
 

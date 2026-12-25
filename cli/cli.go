@@ -110,8 +110,7 @@ func version() string {
 }
 
 // source returns the directory of the framework if this program was built
-// from one that still exists. Projects refer to it while the framework is not
-// published.
+// from one that still exists. Projects then use that copy instead of a download.
 func source() string {
 	_, file, _, _ := runtime.Caller(0)
 	dir := filepath.Dir(filepath.Dir(filepath.FromSlash(file)))

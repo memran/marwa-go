@@ -20,7 +20,7 @@ go run .                        # http://localhost:8080
 | `docker compose up -d --build` | everything in Docker, at http://localhost:8070 |
 | `sudo sh install.sh` | install or update it on a server; see [deploy/README.md](deploy/README.md) |
 
-Before building images, run `go mod vendor -o deploy/vendor` for as long as the framework is only on your computer.
+If `go.mod` has a `replace` line with a directory of your computer, run `go mod vendor -o deploy/vendor` before building images.
 <<- if .SaaS>>
 
 Open http://localhost:8080 and create an account. While there is no mail server (`SMTP_HOST`), the links to confirm addresses are in the log.
