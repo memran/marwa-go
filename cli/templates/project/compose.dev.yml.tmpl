@@ -1,0 +1,13 @@
+# The database for development:   docker compose -f compose.dev.yml up -d
+# The whole platform, as on a server: docker-compose.yml.
+name: <<.Name>>
+services:
+  postgres:
+    image: postgres:18-bookworm
+    environment: { POSTGRES_PASSWORD: postgres }
+    volumes:
+      - data:/var/lib/postgresql
+      - ./deploy/postgres.sql:/docker-entrypoint-initdb.d/app.sql:ro
+    ports: ["127.0.0.1:${DB_PORT:-5433}:5432"]
+    healthcheck: { test: [CMD, pg_isready, -h, 127.0.0.1, -U, app], interval: 2s, retries: 30 }
+volumes: { data: {} }

@@ -1,0 +1,37 @@
+<!-- Tables are replicated ones also on a single server: only they store a batch
+     and the note that it is stored in one step, so that a crash neither loses
+     nor repeats it. The notes are kept by Keeper, inside of the same process. -->
+<clickhouse>
+    <keeper_server>
+        <tcp_port>9181</tcp_port>
+        <server_id>1</server_id>
+        <log_storage_path>/var/lib/clickhouse/coordination/log</log_storage_path>
+        <snapshot_storage_path>/var/lib/clickhouse/coordination/snapshots</snapshot_storage_path>
+        <raft_configuration>
+            <server><id>1</id><hostname>localhost</hostname><port>9234</port></server>
+        </raft_configuration>
+    </keeper_server>
+    <zookeeper><node><host>localhost</host><port>9181</port></node></zookeeper>
+    <macros><shard>1</shard><replica>1</replica></macros>
+    <backups><allowed_path>/backup</allowed_path></backups>
+    <!-- What ClickHouse writes about itself; by default it keeps all of it for ever. -->
+    <logger>
+        <level>information</level>
+        <size>50M</size>
+        <count>3</count>
+    </logger>
+    <trace_log remove="1"/>
+    <text_log remove="1"/>
+    <metric_log remove="1"/>
+    <asynchronous_metric_log remove="1"/>
+    <query_metric_log remove="1"/>
+    <processors_profile_log remove="1"/>
+    <latency_log remove="1"/>
+    <background_schedule_pool_log remove="1"/>
+    <query_log><ttl>event_date + INTERVAL 7 DAY DELETE</ttl></query_log>
+    <query_thread_log><ttl>event_date + INTERVAL 7 DAY DELETE</ttl></query_thread_log>
+    <asynchronous_insert_log><ttl>event_date + INTERVAL 7 DAY DELETE</ttl></asynchronous_insert_log>
+    <query_views_log><ttl>event_date + INTERVAL 7 DAY DELETE</ttl></query_views_log>
+    <part_log><ttl>event_date + INTERVAL 7 DAY DELETE</ttl></part_log>
+    <error_log><ttl>event_date + INTERVAL 7 DAY DELETE</ttl></error_log>
+</clickhouse>

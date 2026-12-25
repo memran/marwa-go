@@ -1,0 +1,41 @@
+# <<.Name>>
+
+Made with the [Marwa Go framework](https://<<.Framework>>)<<if .SaaS>> and its SaaS Starter Kit<<end>>.
+
+```sh
+<<- if .SaaS>>
+npm --prefix web ci && npm --prefix web run build   # the web interface; needs Node 22.17 or later
+<<- end>>
+docker compose -f compose.dev.yml up -d<<if not .SaaS>>   # optional: set DATABASE_URL in .env to use it<<end>>
+go run .                        # http://localhost:8080
+```
+
+| Command | |
+|---|---|
+| `go run . help` | everything the application can do |
+| `go run . routes` | the API; `/openapi.json` has the details |
+| `go run . config` | all settings, with their present values |
+| `marwa make:module projects` | add a module with a table, an API<<if .SaaS>>, a page<<end>> and a test |
+| `make test` | check and test |
+| `docker compose up -d --build` | everything in Docker, at http://localhost:8070 |
+| `sudo sh install.sh` | install or update it on a server; see [deploy/README.md](deploy/README.md) |
+
+Before building images, run `go mod vendor -o deploy/vendor` for as long as the framework is only on your computer.
+<<- if .SaaS>>
+
+Open http://localhost:8080 and create an account. While there is no mail server (`SMTP_HOST`), the links to confirm addresses are in the log.
+
+## Web interface
+
+`web/` has a SvelteKit application, which the binary contains. To change it, keep `go run .` running and start `npm --prefix web run dev`: http://localhost:5173 shows changes at once. In the end, run `npm --prefix web run build` and start the application again.
+
+- `src/lib/site.ts`: name of the product; `src/app.css`: colours; `static/icon.svg`: logo
+- `src/lib/menu.ts`: menu, with the permission that each item needs
+- `src/routes/`: one directory for each page
+
+`npm --prefix web run check` checks the types.
+
+## Staff
+
+The first start creates an administrator of the platform, with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env`. `go run . staff:create you@example.com` makes another one.
+<<- end>>

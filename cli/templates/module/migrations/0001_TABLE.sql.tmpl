@@ -1,0 +1,18 @@
+CREATE TABLE <<.Table>> (
+	id         uuid PRIMARY KEY,
+<<- if .SaaS>>
+	tenant_id  uuid NOT NULL REFERENCES tenants ON DELETE CASCADE,
+<<- end>>
+	name       text NOT NULL,
+	created_at timestamptz NOT NULL DEFAULT now(),
+	updated_at timestamptz NOT NULL DEFAULT now()
+);
+<<- if .SaaS>>
+CREATE INDEX <<.Table>>_tenant ON <<.Table>> (tenant_id, id);
+
+-- Transactions of accounts.InTenant see only the rows of their tenant; others
+-- see nothing.
+ALTER TABLE <<.Table>> ENABLE ROW LEVEL SECURITY;
+ALTER TABLE <<.Table>> FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant ON <<.Table>> USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid);
+<<- end>>

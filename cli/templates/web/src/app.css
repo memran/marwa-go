@@ -1,0 +1,111 @@
+@import 'tailwindcss';
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+	color-scheme: light;
+	--plane: #f5f6f8;
+	--surface: #ffffff;
+	--sunken: #f3f4f6;
+	--line: #e3e5e9;
+	--line-strong: #c9cdd4;
+	--ink: #191919;
+	--muted: #5f6570;
+	--accent: #1b64be;
+	--accent-ink: #ffffff;
+	--accent-soft: #e8f1fc;
+	--good: #0aac23;
+	--good-ink: #006c10;
+	--warning: #fbb315;
+	--warning-ink: #7a5200;
+	--critical: #dc3c3d;
+	--critical-ink: #b3261e;
+	--side: #10151d;
+	--side-ink: #b3bdcb;
+}
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--plane: #0b0b0b;
+	--surface: #191919;
+	--sunken: #222222;
+	--line: #2d2d2d;
+	--line-strong: #454545;
+	--ink: #efefef;
+	--muted: #a3a3a3;
+	--accent: #6aabf1;
+	--accent-ink: #0b0b0b;
+	--accent-soft: #17283d;
+	--good-ink: #4cc95f;
+	--warning-ink: #fbb315;
+	--critical-ink: #f48586;
+	--side: #121212;
+	--side-ink: #a9a9a9;
+}
+
+@theme inline {
+	--color-plane: var(--plane);
+	--color-surface: var(--surface);
+	--color-sunken: var(--sunken);
+	--color-line: var(--line);
+	--color-line-strong: var(--line-strong);
+	--color-ink: var(--ink);
+	--color-muted: var(--muted);
+	--color-accent: var(--accent);
+	--color-accent-ink: var(--accent-ink);
+	--color-accent-soft: var(--accent-soft);
+	--color-good: var(--good);
+	--color-good-ink: var(--good-ink);
+	--color-warning: var(--warning);
+	--color-warning-ink: var(--warning-ink);
+	--color-critical: var(--critical);
+	--color-critical-ink: var(--critical-ink);
+	--color-side: var(--side);
+	--color-side-ink: var(--side-ink);
+	--font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+}
+
+@layer base {
+	body {
+		@apply bg-plane text-ink text-sm antialiased;
+	}
+	:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 1px;
+	}
+	button:not(:disabled) {
+		cursor: pointer;
+	}
+	dialog {
+		margin: auto;
+		color: inherit;
+	}
+	dialog::backdrop {
+		background: rgb(0 0 0 / 0.45);
+	}
+}
+
+@layer components {
+	.button {
+		@apply inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 font-medium whitespace-nowrap transition-colors hover:bg-sunken disabled:opacity-50;
+	}
+	.button.primary {
+		@apply border-transparent bg-accent text-accent-ink hover:brightness-110;
+	}
+	.button.danger {
+		@apply border-critical text-critical-ink;
+	}
+	.button.small {
+		@apply h-7 px-2 text-xs;
+	}
+	.input {
+		@apply h-9 w-full rounded-md border border-line-strong bg-surface px-2.5 text-ink placeholder:text-muted/70;
+	}
+	textarea.input {
+		@apply h-auto py-2;
+	}
+	.card {
+		@apply rounded-lg border border-line bg-surface;
+	}
+	.link {
+		@apply text-accent underline-offset-2 hover:underline;
+	}
+}

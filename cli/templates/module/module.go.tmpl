@@ -1,0 +1,160 @@
+// Package <<.Package>> manages <<.Many>>.
+package <<.Package>>
+
+import (
+	"embed"
+	"errors"
+	"io/fs"
+	"time"
+
+	"github.com/google/uuid"
+
+	"<<.Framework>>/app"
+	"<<.Framework>>/apperr"
+	"<<.Framework>>/database"
+	"<<.Framework>>/router"
+<<- if .SaaS>>
+	"<<.Framework>>/saas/accounts"
+	"<<.Framework>>/saas/audit"
+<<- end>>
+)
+
+//go:embed migrations/*.sql
+var migrations embed.FS
+
+// Module is the module of <<.Many>>.
+type Module struct{ db *database.DB }
+
+// New creates the module.
+func New() *Module { return &Module{} }
+
+func (*Module) Name() string      { return "<<.Table>>" }
+func (*Module) Migrations() fs.FS { return migrations }
+<<- if .SaaS>>
+func (*Module) DependsOn() []string { return []string{"accounts"} }
+<<- end>>
+
+// Register adds the routes.
+func (m *Module) Register(a *app.App) error {
+	m.db = a.DB
+<<- if .SaaS>>
+	app.Use[*accounts.Module](a).Define(
+		accounts.Permission{Name: "<<.Table>>.read", About: "See <<.Many>>", Roles: []string{accounts.Admin, accounts.Member}},
+		accounts.Permission{Name: "<<.Table>>.write", About: "Create, change and delete <<.Many>>", Roles: []string{accounts.Admin, accounts.Member}},
+	)
+	read, write := accounts.Require("<<.Table>>.read"), accounts.Require("<<.Table>>.write")
+<<- else>>
+	// Everybody can use these routes; add middleware with router.With to change that.
+	read, write := router.Public(), router.Public()
+<<- end>>
+	g := a.Router.Group("/api/v1", router.Tag("<<.Many>>"))
+	router.Handle(g, "GET /<<.Path>>", m.list, read, router.Summary("List <<.Many>>"))
+	router.Handle(g, "POST /<<.Path>>", m.create, write, router.Status(201), router.Summary("Create a <<.One>>"))
+	router.Handle(g, "GET /<<.Path>>/{id}", m.get, read, router.Summary("Show a <<.One>>"))
+	router.Handle(g, "PUT /<<.Path>>/{id}", m.update, write, router.Summary("Change a <<.One>>"))
+	router.Handle(g, "DELETE /<<.Path>>/{id}", m.delete, write, router.Summary("Delete a <<.One>>"))
+	return nil
+}
+
+// <<.Type>> is one of the <<.Many>>.
+type <<.Type>> struct {
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+const columns = `id::text, name, created_at, updated_at`
+
+// tx runs a transaction<<if .SaaS>> that sees only the data of the tenant of the request<<end>>.
+func (m *Module) tx(c *router.Context, f func(tx database.Tx) error) error {
+	if m.db == nil {
+		return errors.New("<<.Table>>: DATABASE_URL is not set")
+	}
+<<- if .SaaS>>
+	return accounts.InTenant(c, m.db, f)
+<<- else>>
+	return m.db.InTx(c, f)
+<<- end>>
+}
+
+type listIn struct {
+	After string `query:"after" json:"-" validate:"omitempty,uuid"` // the ID of the last one before
+	Limit int    `query:"limit" json:"-" validate:"min=0,max=200"`
+}
+
+func (m *Module) list(c *router.Context, in listIn) (list []<<.Type>>, err error) {
+	if in.Limit == 0 {
+		in.Limit = 50
+	}
+	err = m.tx(c, func(tx database.Tx) (err error) {
+		list, err = database.All[<<.Type>>](c, tx, `SELECT `+columns+` FROM <<.Table>> WHERE ($1 = '' OR id > nullif($1, '')::uuid) ORDER BY id LIMIT $2`, in.After, in.Limit)
+		return err
+	})
+	return list, err
+}
+
+type saveIn struct {
+	ID   string `path:"id" json:"-"`
+	Name string `json:"name" validate:"required,max=200"`
+}
+
+func (m *Module) create(c *router.Context, in saveIn) (out <<.Type>>, err error) {
+	err = m.tx(c, func(tx database.Tx) (err error) {
+<<- if .SaaS>>
+		out, err = database.One[<<.Type>>](c, tx, `INSERT INTO <<.Table>> (id, tenant_id, name) VALUES ($1, $2, $3) RETURNING `+columns, uuid.Must(uuid.NewV7()).String(), accounts.From(c).TenantID, in.Name)
+		if err != nil {
+			return err
+		}
+		return audit.Record(c, tx, "<<.Table>>.create", out.ID, in)
+<<- else>>
+		out, err = database.One[<<.Type>>](c, tx, `INSERT INTO <<.Table>> (id, name) VALUES ($1, $2) RETURNING `+columns, uuid.Must(uuid.NewV7()).String(), in.Name)
+		return err
+<<- end>>
+	})
+	return out, err
+}
+
+type idIn struct {
+	ID string `path:"id" json:"-"`
+}
+
+func (m *Module) get(c *router.Context, in idIn) (out <<.Type>>, err error) {
+	err = m.tx(c, func(tx database.Tx) (err error) {
+		out, err = database.One[<<.Type>>](c, tx, `SELECT `+columns+` FROM <<.Table>> WHERE id = $1`, in.ID)
+		return err
+	})
+	return out, err
+}
+
+func (m *Module) update(c *router.Context, in saveIn) (out <<.Type>>, err error) {
+	err = m.tx(c, func(tx database.Tx) (err error) {
+		out, err = database.One[<<.Type>>](c, tx, `UPDATE <<.Table>> SET name = $2, updated_at = now() WHERE id = $1 RETURNING `+columns, in.ID, in.Name)
+<<- if .SaaS>>
+		if err != nil {
+			return err
+		}
+		return audit.Record(c, tx, "<<.Table>>.update", in.ID, in)
+<<- else>>
+		return err
+<<- end>>
+	})
+	return out, err
+}
+
+func (m *Module) delete(c *router.Context, in idIn) (router.None, error) {
+	return router.None{}, m.tx(c, func(tx database.Tx) error {
+		tag, err := tx.Exec(c, `DELETE FROM <<.Table>> WHERE id = $1`, in.ID)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return apperr.NotFound("there is no such <<.One>>")
+		}
+<<- if .SaaS>>
+		return audit.Record(c, tx, "<<.Table>>.delete", in.ID, nil)
+<<- else>>
+		return nil
+<<- end>>
+	})
+}

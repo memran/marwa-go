@@ -1,0 +1,7 @@
+# Settings of this machine; not in Git. "go run . config" lists all of them.
+APP_NAME=<<.Name>>
+<<- if .SaaS>>
+DATABASE_URL=postgres://app:app@127.0.0.1:5433/app
+<<- else>>
+# DATABASE_URL=postgres://app:app@127.0.0.1:5433/app
+<<- end>>

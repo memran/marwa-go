@@ -1,0 +1,52 @@
+package <<.Package>>
+
+import (
+	"testing"
+
+<<- if .SaaS>>
+
+	"<<.Framework>>/saas/billing"
+	"<<.Framework>>/saas/saastest"
+<<- else>>
+
+	"<<.Framework>>/testkit"
+<<- end>>
+)
+
+func Test<<.Type>>(t *testing.T) {
+<<- if .SaaS>>
+	k := saastest.New(t, billing.Config{Plans: []billing.Plan{{ID: "free"}}}, New())
+	c := k.SignUp("ann@example.com")
+<<- else>>
+	c := testkit.New(t, map[string]string{"DATABASE_URL": testkit.Database(t)}, New()).Client()
+<<- end>>
+	const path = "/api/v1/<<.Path>>"
+	var made <<.Type>>
+	c.Post(path, map[string]string{"name": ""}).Want(422)
+	c.Post(path, map[string]string{"name": "first"}).Want(201).JSON(&made)
+	c.Put(path+"/"+made.ID, map[string]string{"name": "second"}).Want(200)
+	c.Get(path + "/" + made.ID).Want(200).JSON(&made)
+	if made.Name != "second" {
+		t.Error(made)
+	}
+	var list []<<.Type>>
+	c.Get(path).Want(200).JSON(&list)
+	if len(list) != 1 {
+		t.Error(list)
+	}
+<<- if .SaaS>>
+
+	// Another organization sees and changes nothing.
+	other := k.SignUp("other@example.com")
+	other.Get(path).Want(200).JSON(&list)
+	if len(list) != 0 {
+		t.Error("another organization sees", list)
+	}
+	other.Get(path + "/" + made.ID).Want(404)
+	other.Put(path+"/"+made.ID, map[string]string{"name": "stolen"}).Want(404)
+	other.Delete(path + "/" + made.ID).Want(404)
+	k.Client().Get(path).Want(401)
+<<- end>>
+	c.Delete(path + "/" + made.ID).Want(204)
+	c.Get(path + "/" + made.ID).Want(404)
+}

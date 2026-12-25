@@ -1,0 +1,47 @@
+<script lang="ts">
+	import { del, post, put, type Row } from '#lib/api.ts';
+	import Form, { type Field } from '#lib/components/Form.svelte';
+	import Head from '#lib/components/Head.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import Table from '#lib/components/Table.svelte';
+	import { can } from '#lib/session.svelte.ts';
+	import { ask, attempt, toast } from '#lib/ui.svelte.ts';
+	const path = '/<<.Path>>';
+	const write = can('<<.Table>>.write');
+	const fields: Field[] = [{ name: 'name', label: 'Name', required: true }];
+	let table = $state<Table>();
+	let open = $state<Row | null>(null); // the one that the form changes; without an ID, a new one
+	let value = $state<Row>({});
+
+	function edit(r?: Row) {
+		value = { name: r?.name ?? '' };
+		open = r ?? {};
+	}
+	async function save(v: Row) {
+		if (open?.id) await put(path + '/' + open.id, v);
+		else await post(path, v);
+		toast('Saved ' + v.name);
+		open = null;
+		table?.reload();
+	}
+	async function remove(r: Row) {
+		if ((await ask('Delete ' + r.name + '?', 'This cannot be undone.', 'Delete')) && (await attempt('Deleted ' + r.name, () => del(path + '/' + r.id)))) table?.reload();
+	}
+</script>
+
+<Head title="<<.Title>>">
+	{#if write}<button type="button" class="button primary" onclick={() => edit()}><Icon name="plus" size={16} />New <<.One>></button>{/if}
+</Head>
+<Table bind:this={table} {path} more="after" empty="There are no <<.Many>> yet." columns={[{ key: 'name', label: 'Name' }, { key: 'created_at', label: 'Created', kind: 'time' }, { key: 'updated_at', label: 'Changed', kind: 'time', wide: true }]} actions={write ? actions : undefined} />
+
+{#snippet actions(r: Row)}
+	<button type="button" class="button small" onclick={() => edit(r)}>Change</button>
+	<button type="button" class="button small" onclick={() => remove(r)}>Delete</button>
+{/snippet}
+
+{#if open}
+	<Modal title={open.id ? 'Change <<.One>>' : 'New <<.One>>'} onclose={() => (open = null)}>
+		<Form {fields} bind:value submit={save} oncancel={() => (open = null)} />
+	</Modal>
+{/if}

@@ -1,0 +1,12 @@
+.PHONY: run build test vendor docker<<if .SaaS>> web<<end>>
+run: ; go run .
+<<- if .SaaS>>
+web: ; npm --prefix web ci && npm --prefix web run build
+<<- end>>
+build:<<if .SaaS>> web<<end>> ; CGO_ENABLED=0 go build -trimpath -o bin/<<.Name>> .
+# Tests with a database need the one of compose.dev.yml, or another superuser in TEST_DATABASE_URL.
+TEST_DATABASE_URL ?= postgres://postgres:postgres@127.0.0.1:5433/postgres
+test: ; go vet ./... && TEST_DATABASE_URL=$(TEST_DATABASE_URL) TEST_ALL=1 go test ./...
+# For Docker, which cannot see a framework that is only on this machine.
+vendor: ; go mod vendor -o deploy/vendor
+docker: vendor ; docker compose build

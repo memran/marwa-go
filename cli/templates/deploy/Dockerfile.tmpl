@@ -1,0 +1,27 @@
+<<- if .SaaS>>FROM node:24-alpine AS web
+WORKDIR /src
+COPY web/package.json web/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+COPY web ./
+RUN npm run build
+
+<<end>>FROM golang:1.27-bookworm AS build
+WORKDIR /src
+COPY . .
+# Modules that cannot be downloaded, if "make vendor" has put them there.
+RUN if [ -d deploy/vendor ]; then mv deploy/vendor vendor; fi
+<<- if .SaaS>>
+COPY --from=web /src/dist/app web/dist/app
+<<- end>>
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /app . && mkdir /storage
+
+FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=build /app /app
+COPY --from=build --chown=65532:65532 /storage /storage
+USER 65532:65532
+ENV APP_ENV=production STORAGE_DIR=/storage
+EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s CMD ["/app", "health"]
+ENTRYPOINT ["/app"]

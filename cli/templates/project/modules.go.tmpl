@@ -1,0 +1,40 @@
+// Module: <<.Module>>
+
+package main
+
+import (
+	"<<.Framework>>/app"
+<<- if .SaaS>>
+	"<<.Framework>>/saas"
+	"<<.Framework>>/saas/billing"
+<<- end>>
+
+	// marwa:imports
+)
+
+// modules lists the parts of the application. "marwa make:module" adds to it.
+func modules() []app.Module {
+<<- if .SaaS>>
+	return append(saas.Modules(saas.Config{Billing: plans}), []app.Module{
+		// marwa:modules
+	}...)
+<<- else>>
+	return []app.Module{
+		// marwa:modules
+	}
+<<- end>>
+}
+<<- if .SaaS>>
+
+// plans are what customers can subscribe to; the first is for everybody
+// without a subscription. Prices are per month, in cents.
+var plans = billing.Config{
+	TrialPlan: "pro",
+	TrialDays: 14,
+	GraceDays: 5,
+	Plans: []billing.Plan{
+		{ID: "free", Name: "Free", Currency: "USD", Limits: map[string]int64{billing.Seats: 3}},
+		{ID: "pro", Name: "Pro", Price: 2900, Currency: "USD", Limits: map[string]int64{billing.Seats: billing.Unlimited}},
+	},
+}
+<<- end>>

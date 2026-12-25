@@ -1,0 +1,4 @@
+-- For development. The application must not be a superuser, because those
+-- ignore row level security.
+CREATE ROLE app LOGIN PASSWORD 'app';
+CREATE DATABASE app OWNER app;

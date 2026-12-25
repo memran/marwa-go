@@ -1,0 +1,15 @@
+# SITE_ADDRESS is ":80" for plain HTTP, or a host name for HTTPS with a
+# certificate that Caddy obtains and renews by itself. SITE_TLS may hold another
+# choice: "tls internal", or "tls /certs/site.crt /certs/site.key".
+{$SITE_ADDRESS::80} {
+	{$SITE_TLS}
+
+	header -Server
+	@tls protocol https
+	header @tls Strict-Transport-Security "max-age=31536000"
+
+	reverse_proxy {$API_UPSTREAM:api:8080} {
+		# Requests wait while an update restarts the application.
+		lb_try_duration 15s
+	}
+}

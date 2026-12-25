@@ -1,0 +1,19 @@
+// Package web has the web interface. "npm --prefix web run build" makes it.
+package web
+
+import (
+	"embed"
+	"io/fs"
+)
+
+//go:embed all:dist
+var dist embed.FS
+
+// Files returns the built interface; it is empty before the first build.
+func Files() fs.FS {
+	files, err := fs.Sub(dist, "dist/app")
+	if err != nil {
+		panic(err) // the path is valid
+	}
+	return files
+}
