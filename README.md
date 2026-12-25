@@ -133,3 +133,7 @@ JetStream and ClickHouse are not included. The queue is for jobs, not for stream
 ## Tests
 
 `make test` starts throwaway services in Docker and runs everything; `make race` adds the race detector.
+
+## License
+
+[MIT](LICENSE)
